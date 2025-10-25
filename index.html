@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>اختبار تفاعلي</title>
+<style>
+  :root{
+    --navy:#001f3f;
+    --card:#053153;
+    --accent:#f5f7fa;
+    --muted:#c7d1df;
+    --green:#2ecc71;
+    --red:#e74c3c;
+  }
+  html,body{height:100%;margin:0;font-family: "Segoe UI", Tahoma, Helvetica, Arial, "Noto Naskh Arabic", sans-serif;background:linear-gradient(180deg,var(--navy),#002a4d);color:var(--accent);direction:rtl}
+  .container{max-width:900px;margin:30px auto;padding:20px;background:rgba(0,0,0,0.12);border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
+  h1,h2{margin:6px 0 12px}
+  .start-screen, .question-screen, .report-screen{display:none}
+  .visible{display:block}
+  .field{margin:10px 0}
+  input,select,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);color:var(--accent)}
+  button{cursor:pointer}
+  .question-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:10px}
+  ul.options{list-style:none;padding:0;margin:12px 0}
+  ul.options li{margin:8px 0}
+  .opt-btn{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);width:100%;background:transparent;color:var(--accent)}
+  .opt-btn:hover{transform:translateY(-2px)}
+  .disabled{opacity:0.6;pointer-events:none}
+  .progress{margin-top:12px}
+  .timer{float:left;background:rgba(255,255,255,0.04);padding:8px;border-radius:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .feedback{margin-top:12px;padding:10px;border-radius:8px}
+  .correct{background:rgba(46,204,113,0.12);color:var(--green);border:1px solid rgba(46,204,113,0.12)}
+  .wrong{background:rgba(231,76,60,0.08);color:var(--red);border:1px solid rgba(231,76,60,0.08)}
+  table{width:100%;border-collapse:collapse;margin-top:12px;color:var(--accent)}
+  th,td{border:1px solid rgba(255,255,255,0.06);padding:8px;text-align:right}
+  .center{text-align:center}
+  footer{margin-top:16px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="start-screen visible" id="startScreen">
+    <h1>اختبار تفاعلي</h1>
+    <p class="small">أدخل اسم الطالب واختر الشعبة ثم اضغط "ابدأ الاختبار". مدة الاختبار الكلي: 50 دقيقة.</p>
+    <div class="field">
+      <label>اسم الطالب:</label><br>
+      <input id="studentName" placeholder="اكتب اسم الطالب هنا" />
+    </div>
+    <div class="field">
+      <label>الشعبة:</label><br>
+      <select id="groupSelect">
+        <option value="1">الشعبة 1</option>
+        <option value="2">الشعبة 2</option>
+        <option value="3">الشعبة 3</option>
+        <option value="4">الشعبة 4</option>
+        <option value="5">الشعبة 5</option>
+        <option value="6">الشعبة 6</option>
+        <option value="7">الشعبة 7</option>
+      </select>
+    </div>
+    <div class="field">
+      <button id="startBtn">ابدأ الاختبار</button>
+    </div>
+    <div class="field small">
+      <strong>ملاحظة:</strong> كل سؤال يظهر على صفحة مستقلة ولا يمكن الانتقال للسؤال التالي إلا بعد الإجابة الصحيحة. عند اختيار إجابة خاطئة سيظهر تنبيه ويعرض البرنامج الإجابة الصحيحة.
+    </div>
+  </div>
+
+  <div class="question-screen" id="questionScreen">
+    <div style="overflow:auto">
+      <div class="timer" id="timer">الوقت المتبقي: 50:00</div>
+      <div style="float:right" id="studentInfo"></div>
+    </div>
+    <div style="clear:both"></div>
+    <div class="question-card" id="questionCard">
+      <h2 id="qTitle">سؤال 1</h2>
+      <p id="qText">نص السؤال...</p>
+      <ul class="options" id="optionsList"></ul>
+
+      <div class="feedback" id="feedback" style="display:none"></div>
+
+      <div class="progress small">
+        <span id="progressText"></span>
+      </div>
+
+      <div style="margin-top:12px">
+        <button id="nextBtn" class="disabled">التالي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="report-screen" id="reportScreen">
+    <h1>تقرير الإنجاز</h1>
+    <div id="reportSummary"></div>
+    <table id="reportTable">
+      <thead>
+        <tr><th>رقم السؤال</th><th>نص السؤال</th><th>الإجابة المختارة</th><th>الصحيح</th><th>النتيجة</th><th>الزمن (ثواني)</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div style="margin-top:12px">
+      <button id="downloadReport">تنزيل التقرير (JSON)</button>
+      <button id="restartBtn">إعادة الاختبار</button>
+    </div>
+  </div>
+
+  <footer>صفحة اختبار تفاعلية — لون الصفحة كحلي — صنع بواسطة نظام الاختبار</footer>
+</div>
+
+<script>
+/* ==========================
+   قائمة الأسئلة (استبدل/أضف الأسئلة هنا)
+   كل عنصر: { text: "نص السؤال", options: ["أ","ب","ج","د"], answer: index_of_correct_option (0-based) }
+   ========================== */
+const questions = [
+  // مثال: استبدل هذه الأسئلة بما يوجد في ملفك
+  { text: "ما هي عاصمة المملكة العربية السعودية؟", options: ["الرياض","جدة","مكة","الدمام"], answer: 0 },
+  { text: "كم عدد أشهر السنة؟", options: ["10","12","11","9"], answer: 1 },
+  // أضف أسئلةك هنا بنفس الشكل...
+];
+
+/* إذا كانت مصفوفة الأسئلة فارغة، يتم إشعار المستخدم (لكن الصفحة تبقى قابلة للتعديل محلياً) */
+if (!questions || questions.length === 0){
+  // سنعرض تحذيراً مرئيًا في الشاشة بداية عند التشغيل إن لزم
+  console.warn("قائمة الأسئلة فارغة — ضع الأسئلة في مصفوفة questions في الكود.");
+}
+
+/* ==========================
+   إعدادات الاختبار
+   ========================== */
+const TOTAL_SECONDS = 50 * 60; // 50 دقيقة
+let state = {
+  studentName: "",
+  group: "",
+  current: 0,
+  startTime: null,
+  remaining: TOTAL_SECONDS,
+  timerInterval: null,
+  perQuestion: [], // {chosenIndex, correct, timeSpent}
+};
+
+/* ========== WebAudio beep functions (no external files) ========== */
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+function playTone(freq, duration=0.25, type='sine') {
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.01);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+  setTimeout(()=>{ o.stop(); }, duration*1000 + 50);
+}
+
+/* Distinct sounds */
+function playCorrectSound(){ playTone(880,0.18,'sine'); setTimeout(()=>playTone(1100,0.14,'sine'),200); }
+function playWrongSound(){ playTone(220,0.25,'sine'); setTimeout(()=>playTone(180,0.25,'sine'),300); }
+
+/* ========== UI references ========== */
+const startScreen = document.getElementById('startScreen');
+const questionScreen = document.getElementById('questionScreen');
+const reportScreen = document.getElementById('reportScreen');
+const startBtn = document.getElementById('startBtn');
+const studentNameInput = document.getElementById('studentName');
+const groupSelect = document.getElementById('groupSelect');
+const studentInfo = document.getElementById('studentInfo');
+const timerEl = document.getElementById('timer');
+const qTitle = document.getElementById('qTitle');
+const qText = document.getElementById('qText');
+const optionsList = document.getElementById('optionsList');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+const progressText = document.getElementById('progressText');
+const reportSummary = document.getElementById('reportSummary');
+const reportTableBody = document.querySelector('#reportTable tbody');
+const downloadReportBtn = document.getElementById('downloadReport');
+const restartBtn = document.getElementById('restartBtn');
+
+/* ========== Timer ========== */
+function formatTime(s){
+  const mm = String(Math.floor(s/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return ${mm}:${ss};
+}
+function startTimer(){
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    state.remaining--;
+    timerEl.textContent = "الوقت المتبقي: " + formatTime(state.remaining);
+    if(state.remaining <= 0){
+      clearInterval(state.timerInterval);
+      endTest("انتهى الوقت");
+    }
+  },1000);
+}
+
+/* ========== Start test ========== */
+startBtn.addEventListener('click', ()=> {
+  const name = studentNameInput.value.trim() || "طالب غير مسمى";
+  const grp = groupSelect.value;
+  state.studentName = name;
+  state.group = grp;
+  state.startTime = Date.now();
+  state.current = 0;
+  state.perQuestion = questions.map(()=>({chosenIndex:null, correct:false, timeSpent:0, attempts:0}));
+  // show screen
+  startScreen.classList.remove('visible');
+  startScreen.style.display = 'none';
+  questionScreen.classList.add('visible');
+  questionScreen.style.display = 'block';
+  studentInfo.innerHTML = <strong>${escapeHtml(name)}</strong> — الشعبة ${escapeHtml(grp)};
+  // resume audio context on user gesture
+  if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+  startTimer();
+  renderQuestion();
+});
+
+/* ========== Render question ========== */
+let qStartTimestamp = null;
+function renderQuestion(){
+  feedback.style.display = 'none';
+  nextBtn.classList.add('disabled');
+  nextBtn.disabled = true;
+
+  const i = state.current;
+  const q = questions[i];
+  if(!q){
+    endTest("انتهى الاختبار");
+    return;
+  }
+  qTitle.textContent = السؤال ${i+1} من ${questions.length};
+  qText.textContent = q.text;
+  optionsList.innerHTML = '';
+  q.options.forEach((opt, idx)=>{
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = <span>${opt}</span><span class="small">اختيار ${String.fromCharCode(65+idx)}</span>;
+    btn.addEventListener('click', ()=> onChooseOption(idx));
+    li.appendChild(btn);
+    optionsList.appendChild(li);
+  });
+  progressText.textContent = المتقدم: ${state.studentName} — سؤال ${i+1}/${questions.length};
+  qStartTimestamp = Date.now();
+}
+
+/* ========== Handle option selection ========== */
+function onChooseOption(idx){
+  const i = state.current;
+  const q = questions[i];
+  const record = state.perQuestion[i];
+  record.attempts += 1;
+  const timeTaken = Math.round((Date.now() - qStartTimestamp)/1000);
+  record.timeSpent += timeTaken;
+
+  if(idx === q.answer){
+    // صحيح
+    record.chosenIndex = idx;
+    record.correct = true;
+    playCorrectSound();
+    feedback.className = 'feedback correct';
+    feedback.innerHTML = إجابة صحيحة ✅ (اخترت: ${escapeHtml(q.options[idx])});
+    feedback.style.display = 'block';
+    // السماح بالانتقال بعد صوت قصير
+    nextBtn.classList.remove('disabled');
+    nextBtn.disabled = false;
+    // لا نسمح بتجاوز السؤال بدون وصول للإجابة الصحيحة — هذا هو التصميم
+  } else {
+    // خاطئ — نعرض تنبيه ونظهر الإجابة الصحيحة ولا نسمح بتخطي السؤال
+    record.chosenIndex = idx; // نسجل آخر اختيار
+    record.correct = false;
+    playWrongSound();
+    feedback.className = 'feedback wrong';
+    feedback.innerHTML = إجابة خاطئة ❌ — الإجابة الصحيحة: <strong>${escapeHtml(q.options[q.answer])}</strong>;
+    feedback.style.display = 'block';
+    // لا نسمح بتخطّي السؤال: تبقى الأزرار متاحة للمحاولة مرة أخرى، لكن الطالب يعرف الإجابة الصحيحة.
+    // (إذا رغبت في اجبار إعادة المحاولة وليس السماح بالانتقال نهائياً حتى يصحح يده، نبقي next معطلًا)
+    nextBtn.classList.add('disabled');
+    nextBtn.disabled = true;
+    // في هذا التصميم نُبقي التقدّم فقط بعد الإجابة الصحيحة، كما طلبت.
+  }
+}
+
+/* ========== Next button ========== */
+nextBtn.addEventListener('click', ()=>{
+  // فقط إذا تم السماح (بعد إجابة صحيحة)
+  if(nextBtn.classList.contains('disabled')) return;
+  // تسجل زمن المرحلة الحالية أيضاً (لو لم يحتسب)
+  // انتقل للسؤال التالي أو النهاية
+  state.current++;
+  if(state.current >= questions.length){
+    endTest("أكمل جميع الأسئلة");
+  } else {
+    renderQuestion();
+  }
+});
+
+/* ========== End test & Report ========== */
+function endTest(cause="انتهاء الاختبار"){
+  clearInterval(state.timerInterval);
+  questionScreen.classList.remove('visible');
+  questionScreen.style.display = 'none';
+  reportScreen.classList.add('visible');
+  reportScreen.style.display = 'block';
+
+  // ملخص
+  const total = questions.length;
+  const correct = state.perQuestion.filter(r=>r.correct).length;
+  const incorrect = total - correct;
+  const percent = Math.round((correct/total)*100);
+  const usedSeconds = TOTAL_SECONDS - state.remaining;
+  reportSummary.innerHTML = `<p class="small">السبب: ${escapeHtml(cause)} — مدة الاختبار المنقضية: ${formatTime(usedSeconds)}</p>
+    <p><strong>الطالب:</strong> ${escapeHtml(state.studentName)} — <strong>الشعبة:</strong> ${escapeHtml(state.group)}</p>
+    <p><strong>النتيجة:</strong> ${correct} من ${total} — ${percent}%</p>`;
+
+  // جدول تفاصيل
+  reportTableBody.innerHTML = '';
+  questions.forEach((q, i)=>{
+    const r = state.perQuestion[i] || {};
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="center">${i+1}</td>
+      <td>${escapeHtml(q.text)}</td>
+      <td>${r.chosenIndex==null ? '-' : escapeHtml(q.options[r.chosenIndex])}</td>
+      <td>${escapeHtml(q.options[q.answer])}</td>
+      <td>${r.correct ? 'صحيح' : 'خاطئ'}</td>
+      <td class="center">${Number(r.timeSpent||0)}</td>`;
+    reportTableBody.appendChild(tr);
+  });
+}
+
+/* ========== Download report JSON ========== */
+downloadReportBtn.addEventListener('click', ()=>{
+  const payload = {
+    studentName: state.studentName,
+    group: state.group,
+    startTime: state.startTime,
+    remainingSeconds: state.remaining,
+    perQuestion: state.perQuestion,
+    questions: questions.map(q=>({text:q.text, options:q.options, answerIndex:q.answer}))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = report_${(state.studentName||'student').replace(/\s+/g,'_')}.json;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* ========== Restart ========== */
+restartBtn.addEventListener('click', ()=>{
+  // إعادة تحميل الصفحة لتصفير الحالة
+  location.reload();
+});
+
+/* ========== Small helpers ========== */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]); });
+}
+
+/* Prevent accidental navigation */
+window.addEventListener('beforeunload', function (e) {
+  if(questionScreen.classList.contains('visible')) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
